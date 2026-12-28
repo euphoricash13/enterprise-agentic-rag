@@ -133,7 +133,7 @@ class SchemaView(APIView):
 
 
 def demo_page(request):
-    if Document.objects.count() == 0:
+    if not Document.objects.filter(doc_id="DOC-ARCH-001").exists():
         seed_demo_corpus()
     return render(
         request,

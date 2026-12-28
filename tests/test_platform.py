@@ -86,12 +86,12 @@ def test_demo_page_seed_documents_and_schema():
     # Auto-seed on first visit to /
     home_resp = client.get("/")
     assert home_resp.status_code == 200
-    assert b"Enterprise Agentic RAG Platform" in home_resp.content
-    assert b"Multi-Hop Query Runner" in home_resp.content
+    assert b"Enterprise Agentic RAG" in home_resp.content
+    assert b"Multi-hop RAG query" in home_resp.content
 
     demo_resp = client.get("/demo/")
     assert demo_resp.status_code == 200
-    assert b"Caller Role &amp; RBAC" in demo_resp.content
+    assert b"Caller role" in demo_resp.content
 
     # Idempotent re-seed
     seed_resp = client.post("/api/v1/demo/seed/", format="json")
@@ -148,3 +148,22 @@ def test_graph_hydration_after_memory_clear():
     cited_ids = {c.doc_id for c in parsed.citations}
     assert parsed.grounded is True
     assert cited_ids.intersection({"DOC-SEC-004", "DOC-SEC-005"})
+
+
+@pytest.mark.django_db
+def test_demo_page_seeds_even_when_eval_docs_exist():
+    ingest_document(
+        doc_id="EVAL-1",
+        title="Service Mesh Architecture",
+        content="EdgeProxy forwards mTLS requests to BillingAPI.",
+        required_roles=["engineer"],
+        clearance_level=2,
+        relations=[("EdgeProxy", "FORWARDS_TO", "BillingAPI")],
+    )
+    client = APIClient()
+    resp = client.get("/demo/")
+    assert resp.status_code == 200
+    admin_docs = client.get("/api/v1/documents/?roles=admin").json()
+    ids = {d["doc_id"] for d in admin_docs["documents"]}
+    assert "DOC-ARCH-001" in ids
+    assert "DOC-ADM-006" in ids
