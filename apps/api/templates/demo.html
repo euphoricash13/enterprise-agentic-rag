@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise Agentic RAG — Interactive Demo</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #121826;
+      --surface-2: #192235;
+      --border: #25314d;
+      --text: #e6ecf8;
+      --muted: #93a3c2;
+      --accent: #4f8cff;
+      --accent-hover: #3b78f0;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at top right, #16233d 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .title h1 {
+      margin: 0 0 4px;
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+    .title p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .badge.ok { border-color: rgba(34, 197, 94, 0.4); color: #86efac; }
+    .badge.warn { border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; }
+    .badge.err { border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    .badge.info { border-color: rgba(79, 140, 255, 0.4); color: #93c5fd; }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+    a.pill-link {
+      color: #93c5fd;
+      text-decoration: none;
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    a.pill-link:hover { border-color: var(--accent); }
+    .grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 920px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: rgba(18, 24, 38, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .role-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .role-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .role-btn:hover { border-color: var(--accent); }
+    .role-btn.active {
+      background: rgba(79, 140, 255, 0.16);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(79, 140, 255, 0.25) inset;
+    }
+    .role-btn strong { display: block; font-size: 0.88rem; }
+    .role-btn span { font-size: 0.74rem; color: var(--muted); }
+    .doc-stats {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .doc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 290px;
+      overflow-y: auto;
+    }
+    .doc-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+    }
+    .doc-item .doc-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: #93c5fd;
+      margin-bottom: 2px;
+    }
+    .doc-item .doc-title { font-weight: 600; color: var(--text); }
+    .doc-item .doc-meta { font-size: 0.73rem; color: var(--muted); margin-top: 3px; }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: #bfdbfe; }
+    textarea, input, select {
+      width: 100%;
+      background: #0d1320;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: var(--sans);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    textarea:focus, input:focus, select:focus { border-color: var(--accent); }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn.secondary:hover { border-color: var(--accent); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .result-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .answer-box {
+      background: #0d1320;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 0.92rem;
+      margin-bottom: 14px;
+      white-space: pre-wrap;
+    }
+    .subq-list {
+      margin: 0 0 14px;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+    .citations {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .citation-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+    }
+    .citation-card .cid {
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      color: #86efac;
+    }
+    .citation-card .ctitle { font-weight: 600; margin: 2px 0; }
+    .citation-card .cscore { color: var(--muted); font-size: 0.73rem; }
+    pre {
+      background: #0a0f1a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      margin: 0;
+      max-height: 300px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--accent);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .toast {
+      font-size: 0.78rem;
+      color: #86efac;
+      margin-left: 8px;
+    }
+    .empty { color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title">
+        <h1>Enterprise Agentic RAG Platform</h1>
+        <p>Interactive multi-hop LangGraph + Knowledge Graph + RBAC &amp; Strict JSON Schema demo</p>
+      </div>
+      <div class="header-meta">
+        <span class="badge ok" id="health-badge"><span class="dot"></span> Checking API…</span>
+        <span class="badge info" id="provider-badge">LLM: {{ llm_provider }}</span>
+        <span class="badge info" id="graph-badge">Graph: {{ graph_backend }}</span>
+        <a class="pill-link" href="/api/v1/health/" target="_blank">/api/v1/health/</a>
+        <a class="pill-link" href="/api/v1/schema/" target="_blank">/api/v1/schema/</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>
+            <span>1. Caller Role &amp; RBAC</span>
+            <button class="btn secondary" style="padding:4px 9px;font-size:0.74rem;" id="reseed-btn">Re-seed Demo</button>
+          </h2>
+          <div class="role-grid" id="role-grid">
+            <button class="role-btn" data-roles="viewer" data-label="Viewer (L1)">
+              <strong>Viewer (L1)</strong>
+              <span>viewer</span>
+            </button>
+            <button class="role-btn" data-roles="viewer,engineer" data-label="Engineer (L2)">
+              <strong>Engineer (L2)</strong>
+              <span>viewer, engineer</span>
+            </button>
+            <button class="role-btn active" data-roles="viewer,engineer,security" data-label="Security (L3)">
+              <strong>Security (L3)</strong>
+              <span>viewer, engineer, security</span>
+            </button>
+            <button class="role-btn" data-roles="admin" data-label="Admin (L4)">
+              <strong>Admin (L4)</strong>
+              <span>admin</span>
+            </button>
+          </div>
+          <div class="doc-stats">
+            <span id="doc-accessible">Loading corpus…</span>
+            <span id="doc-restricted" style="color:#fcd34d;"></span>
+          </div>
+          <div class="doc-list" id="doc-list"></div>
+        </div>
+
+        <div class="card">
+          <h2><span>Ingest Custom Document</span></h2>
+          <form id="ingest-form">
+            <div class="form-grid">
+              <input id="ing-id" placeholder="doc_id (e.g. DOC-OPS-007)" required />
+              <select id="ing-clearance">
+                <option value="1">Clearance L1 (viewer)</option>
+                <option value="2" selected>Clearance L2 (engineer)</option>
+                <option value="3">Clearance L3 (security)</option>
+                <option value="4">Clearance L4 (admin)</option>
+              </select>
+            </div>
+            <input id="ing-title" placeholder="Title" style="margin-bottom:8px;" required />
+            <input id="ing-roles" placeholder="Required roles (comma-separated, e.g. engineer)" value="engineer" style="margin-bottom:8px;" />
+            <textarea id="ing-content" rows="3" placeholder="Technical document text with service/entity names..." style="margin-bottom:8px;" required></textarea>
+            <input id="ing-relations" placeholder='Optional relations JSON e.g. [["BillingWorker","ALERTS","PagerDuty"]]' style="margin-bottom:8px;font-family:var(--mono);font-size:0.78rem;" />
+            <div class="btn-row">
+              <button type="submit" class="btn secondary">POST /api/v1/ingest/</button>
+              <span class="toast" id="ingest-msg"></span>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2><span>2. Multi-Hop Query Runner</span></h2>
+          <div class="chips" id="preset-chips"></div>
+          <textarea id="query-input" rows="3" placeholder="Ask a multi-hop technical question across interconnected services..."></textarea>
+          <div class="hint" id="query-hint"></div>
+          <div class="btn-row">
+            <button class="btn" id="run-btn">Run Agentic Query</button>
+            <span class="empty" id="latency-label"></span>
+          </div>
+        </div>
+
+        <div class="card" id="result-card">
+          <h2>
+            <span>3. Agent Output &amp; Strict JSON Contract</span>
+            <button class="btn secondary" style="padding:4px 10px;font-size:0.74rem;" id="copy-json-btn">Copy JSON</button>
+          </h2>
+          <div id="result-empty" class="empty">Run a query above to inspect multi-hop retrieval, RBAC filtering, citations, and the validated Pydantic response.</div>
+          <div id="result-body" style="display:none;">
+            <div class="result-badges" id="result-badges"></div>
+            <div class="answer-box" id="result-answer"></div>
+            <div style="font-size:0.8rem;font-weight:600;margin-bottom:4px;">Decomposed Sub-Queries</div>
+            <ul class="subq-list" id="result-subqueries"></ul>
+            <div style="font-size:0.8rem;font-weight:600;margin-bottom:8px;">Grounded Citations</div>
+            <div class="citations" id="result-citations"></div>
+            <div class="tabs">
+              <button class="tab-btn active" data-tab="json">Strict JSON Payload</button>
+              <button class="tab-btn" data-tab="curl">cURL Command</button>
+            </div>
+            <pre id="tab-json"></pre>
+            <pre id="tab-curl" style="display:none;"></pre>
+          </div>
+        </div>
+
+        <div class="card" id="curl-preview-card">
+          <h2><span>Quick API Test (cURL)</span></h2>
+          <pre id="curl-live"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PRESETS = {{ preset_queries_json|safe }};
+    let activeRoles = ["viewer", "engineer", "security"];
+    let lastJson = null;
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function buildCurl() {
+      const origin = window.location.origin;
+      const query = document.getElementById("query-input").value.trim() || PRESETS[0].query;
+      const payload = JSON.stringify({
+        query,
+        user_id: "demo-user",
+        roles: activeRoles
+      });
+      return `curl -X POST "${origin}/api/v1/query/" \\\n  -H "Content-Type: application/json" \\\n  -d '${payload.replace(/'/g, "'\\''")}'`;
+    }
+
+    function refreshCurl() {
+      const cmd = buildCurl();
+      document.getElementById("curl-live").textContent = cmd;
+      const tabCurl = document.getElementById("tab-curl");
+      if (tabCurl) tabCurl.textContent = cmd;
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch("/api/v1/health/");
+        const data = await res.json();
+        document.getElementById("health-badge").innerHTML = `<span class="dot"></span> Online · ${data.documents_indexed} docs`;
+        document.getElementById("provider-badge").textContent = `LLM: ${data.llm_provider}`;
+        document.getElementById("graph-badge").textContent = `Graph: ${data.graph_backend}`;
+      } catch (e) {
+        const el = document.getElementById("health-badge");
+        el.className = "badge err";
+        el.textContent = "API Unreachable";
+      }
+    }
+
+    async function loadDocuments() {
+      const list = document.getElementById("doc-list");
+      const rolesParam = encodeURIComponent(activeRoles.join(","));
+      const res = await fetch(`/api/v1/documents/?roles=${rolesParam}`);
+      const data = await res.json();
+      document.getElementById("doc-accessible").textContent =
+        `${data.accessible_count} of ${data.total_documents} docs accessible (L${data.effective_clearance})`;
+      document.getElementById("doc-restricted").textContent =
+        data.restricted_count > 0 ? `${data.restricted_count} hidden by RBAC` : "Full access";
+
+      if (!data.documents.length) {
+        list.innerHTML = `<div class="empty">No documents authorized for this role.</div>`;
+        return;
+      }
+      list.innerHTML = data.documents.map(doc => `
+        <div class="doc-item">
+          <div class="doc-top">
+            <span>${escapeHtml(doc.doc_id)}</span>
+            <span>L${doc.clearance_level} · ${escapeHtml((doc.required_roles || []).join(", ") || "public")}</span>
+          </div>
+          <div class="doc-title">${escapeHtml(doc.title)}</div>
+          <div class="doc-meta">${doc.chunks} chunk(s) · ${doc.relations_count} graph edge(s) · ${escapeHtml(doc.source)}</div>
+        </div>
+      `).join("");
+    }
+
+    async function runQuery() {
+      const btn = document.getElementById("run-btn");
+      const query = document.getElementById("query-input").value.trim();
+      if (!query) return;
+
+      btn.disabled = true;
+      btn.textContent = "Running LangGraph…";
+      const t0 = performance.now();
+
+      try {
+        const res = await fetch("/api/v1/query/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            query,
+            user_id: "demo-user",
+            roles: activeRoles
+          })
+        });
+        const data = await res.json();
+        const elapsed = Math.round(performance.now() - t0);
+        document.getElementById("latency-label").textContent = `Completed in ${elapsed} ms`;
+        lastJson = data;
+
+        document.getElementById("result-empty").style.display = "none";
+        document.getElementById("result-body").style.display = "block";
+
+        const statusClass = data.status === "answered" ? "ok" : "warn";
+        const groundedClass = data.grounded ? "ok" : "warn";
+        document.getElementById("result-badges").innerHTML = `
+          <span class="badge ${statusClass}">status: ${escapeHtml(data.status)}</span>
+          <span class="badge ${groundedClass}">grounded: ${String(data.grounded)}</span>
+          <span class="badge info">confidence: ${data.confidence}</span>
+          <span class="badge info">hops: ${data.hop_count}</span>
+          <span class="badge info">citations: ${(data.citations || []).length}</span>
+        `;
+        document.getElementById("result-answer").textContent = data.answer;
+        document.getElementById("result-subqueries").innerHTML = (data.sub_queries || [])
+          .map(sq => `<li>${escapeHtml(sq)}</li>`).join("");
+
+        const citEl = document.getElementById("result-citations");
+        if ((data.citations || []).length === 0) {
+          citEl.innerHTML = `<div class="empty">No authorized documents matched this query.</div>`;
+        } else {
+          citEl.innerHTML = data.citations.map(c => `
+            <div class="citation-card">
+              <div class="cid">${escapeHtml(c.doc_id)} · ${escapeHtml(c.chunk_id)}</div>
+              <div class="ctitle">${escapeHtml(c.title)}</div>
+              <div class="cscore">score: ${c.relevance_score}</div>
+            </div>
+          `).join("");
+        }
+
+        document.getElementById("tab-json").textContent = JSON.stringify(data, null, 2);
+        refreshCurl();
+      } catch (err) {
+        document.getElementById("latency-label").textContent = "Error running query: " + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run Agentic Query";
+      }
+    }
+
+    // Init role buttons
+    document.querySelectorAll(".role-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".role-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeRoles = btn.dataset.roles.split(",");
+        loadDocuments();
+        refreshCurl();
+      });
+    });
+
+    // Init preset chips
+    const chipsEl = document.getElementById("preset-chips");
+    PRESETS.forEach((p, i) => {
+      const b = document.createElement("button");
+      b.className = "chip";
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        document.getElementById("query-input").value = p.query;
+        document.getElementById("query-hint").textContent = p.hint;
+        refreshCurl();
+      });
+      chipsEl.appendChild(b);
+      if (i === 0) {
+        document.getElementById("query-input").value = p.query;
+        document.getElementById("query-hint").textContent = p.hint;
+      }
+    });
+
+    document.getElementById("query-input").addEventListener("input", refreshCurl);
+    document.getElementById("run-btn").addEventListener("click", runQuery);
+
+    document.getElementById("reseed-btn").addEventListener("click", async () => {
+      await fetch("/api/v1/demo/seed/", { method: "POST" });
+      await Promise.all([loadHealth(), loadDocuments()]);
+    });
+
+    document.getElementById("copy-json-btn").addEventListener("click", async () => {
+      if (!lastJson) return;
+      await navigator.clipboard.writeText(JSON.stringify(lastJson, null, 2));
+      const btn = document.getElementById("copy-json-btn");
+      btn.textContent = "Copied!";
+      setTimeout(() => btn.textContent = "Copy JSON", 1400);
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        document.getElementById("tab-json").style.display = tab === "json" ? "block" : "none";
+        document.getElementById("tab-curl").style.display = tab === "curl" ? "block" : "none";
+      });
+    });
+
+    document.getElementById("ingest-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("ingest-msg");
+      msg.style.color = "#93c5fd";
+      msg.textContent = "Ingesting…";
+
+      let relations = [];
+      const relRaw = document.getElementById("ing-relations").value.trim();
+      if (relRaw) {
+        try {
+          relations = JSON.parse(relRaw);
+        } catch (err) {
+          msg.style.color = "#fca5a5";
+          msg.textContent = "Invalid relations JSON";
+          return;
+        }
+      }
+
+      const payload = {
+        doc_id: document.getElementById("ing-id").value.trim(),
+        title: document.getElementById("ing-title").value.trim(),
+        content: document.getElementById("ing-content").value.trim(),
+        required_roles: document.getElementById("ing-roles").value.split(",").map(s => s.trim()).filter(Boolean),
+        clearance_level: parseInt(document.getElementById("ing-clearance").value, 10),
+        relations
+      };
+
+      const res = await fetch("/api/v1/ingest/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        msg.style.color = "#86efac";
+        msg.textContent = `Ingested ${data.doc_id} (${data.chunks_indexed} chunk(s))`;
+        await Promise.all([loadHealth(), loadDocuments()]);
+      } else {
+        msg.style.color = "#fca5a5";
+        msg.textContent = `Error ${res.status}`;
+      }
+    });
+
+    // Initial load
+    refreshCurl();
+    loadHealth();
+    loadDocuments();
+  </script>
+</body>
+</html>
