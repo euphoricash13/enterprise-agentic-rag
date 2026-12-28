@@ -2,6 +2,7 @@ import json
 
 from django.conf import settings
 from django.shortcuts import render
+from django.views.decorators.cache import never_cache
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -132,6 +133,7 @@ class SchemaView(APIView):
         return Response(AgentResponse.model_json_schema())
 
 
+@never_cache
 def demo_page(request):
     if not Document.objects.filter(doc_id="DOC-ARCH-001").exists():
         seed_demo_corpus()
